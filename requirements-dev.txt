@@ -1,0 +1,4 @@
+# Development / test-only dependencies (not shipped in the app bundle).
+pytest==9.2.0
+pluggy==1.7.0
+iniconfig==2.3.1

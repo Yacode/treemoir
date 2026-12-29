@@ -1,0 +1,19 @@
+* text=auto eol=lf
+*.sh text eol=lf
+*.py text eol=lf
+*.js text eol=lf
+*.mjs text eol=lf
+*.swift text eol=lf
+*.rs text eol=lf
+*.md text eol=lf
+
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.icns binary
+*.onnx binary
+*.traineddata binary
+*.sqlite binary
+*.db binary
+*.dmg binary
+*.zip binary
