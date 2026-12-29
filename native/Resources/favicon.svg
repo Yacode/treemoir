@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="64" height="64" role="img" aria-labelledby="nianlun-title nianlun-desc">
+  <title id="nianlun-title">Treemoir favicon</title>
+  <desc id="nianlun-desc">年轮简化标，透明底，用于浏览器标签页与书签。</desc>
+  <circle cx="50" cy="50" r="10.5" fill="#C0563A"/>
+  <circle cx="50" cy="50" r="29" fill="none" stroke="#E4A853" stroke-width="8.2"/>
+  <path d="M67 90.04A43.5 43.5 0 1 1 85.19 75.57" fill="none" stroke="#C0563A" stroke-width="7.6" stroke-linecap="round"/>
+</svg>
