@@ -1,0 +1,58 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  python-tests:
+    name: Python tests & static checks
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt -r requirements-dev.txt
+      - name: Static syntax checks
+        run: |
+          python -m compileall -q engine scripts tests
+          for f in scripts/*.sh; do bash -n "$f"; done
+          node --check engine/refresh/refresh.mjs
+          node --check engine/refresh/sqlcipher.mjs
+          node --check tests/test_refresh_helpers.mjs
+      - name: Run unit tests (no real WeChat data required)
+        env:
+          PYTHONPATH: engine/src:engine/appsupport
+        run: python -m unittest discover -s tests -p 'test_*.py' -v
+
+  native-swift:
+    name: Native Swift package build
+    runs-on: macos-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Swift build (release)
+        run: swift build --package-path native -c release
+
+  rust-fastsearch:
+    name: Rust fastsearch check
+    runs-on: macos-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Cargo check
+        run: cargo check --manifest-path engine/fastsearch/Cargo.toml
