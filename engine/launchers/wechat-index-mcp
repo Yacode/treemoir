@@ -1,0 +1,44 @@
+#!/bin/sh
+# Stdio MCP entry point for Treemoir.app. Resolves its own bundle; no repo/PATH deps.
+set -e
+SELF="$0"
+while [ -L "$SELF" ]; do
+  LINK=$(readlink "$SELF")
+  case "$LINK" in
+    /*) SELF="$LINK" ;;
+    *) SELF="$(dirname "$SELF")/$LINK" ;;
+  esac
+done
+BIN_DIR=$(CDPATH= cd -- "$(dirname -- "$SELF")" && pwd)
+RES_ROOT=$(CDPATH= cd -- "$BIN_DIR/.." && pwd)
+if [ ! -d "$RES_ROOT/engine/src" ]; then
+  # Repo layout: script lives in engine/bin instead of Resources/bin.
+  RES_ROOT=$(CDPATH= cd -- "$RES_ROOT/.." && pwd)
+fi
+PY="$RES_ROOT/runtime/python/bin/python3"
+if [ ! -x "$PY" ]; then
+  echo "wechat-index-mcp: bundled Python runtime not found: $PY" >&2
+  exit 127
+fi
+HOME_DIR="${TREEMOIR_HOME:-${WECHAT_INDEX_HOME:-}}"
+if [ -z "$HOME_DIR" ]; then
+  if [ -f "$HOME/Library/Application Support/Treemoir/runtime.json" ] || [ -f "$HOME/Library/Application Support/Treemoir/config.toml" ]; then
+    HOME_DIR="$HOME/Library/Application Support/Treemoir"
+  elif [ -f "$HOME/Library/Application Support/WeChatIndex/runtime.json" ] || [ -f "$HOME/Library/Application Support/WeChatIndex/config.toml" ]; then
+    HOME_DIR="$HOME/Library/Application Support/WeChatIndex"
+  else
+    HOME_DIR="$HOME/Library/Application Support/Treemoir"
+  fi
+fi
+export TREEMOIR_HOME="$HOME_DIR"
+export WECHAT_INDEX_HOME="$HOME_DIR"
+export WCA_CONFIG="$HOME_DIR/config.toml"
+export WECHAT_INDEX_PATHS="$HOME_DIR/paths.json"
+export PYTHONNOUSERSITE=1
+export PYTHONDONTWRITEBYTECODE=1
+export PYTHONUNBUFFERED=1
+export PYTHONWARNINGS="ignore::SyntaxWarning"
+export HF_HUB_OFFLINE=1
+export HF_HUB_DISABLE_TELEMETRY=1
+export PYTHONPATH="$RES_ROOT/engine/src:$RES_ROOT/runtime/site-packages${PYTHONPATH:+:$PYTHONPATH}"
+exec "$PY" -u "$RES_ROOT/engine/appsupport/mcp_server.py" "$@"
