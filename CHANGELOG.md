@@ -1,0 +1,66 @@
+# Changelog
+
+All notable changes to Treemoir are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses semantic-ish release numbering aligned with its V6 milestones.
+
+## [3.0.0] - 2026-12-29
+
+Treemoir 3.0.0（build 1）is the first complete native macOS release (SwiftUI + AppKit). It replaces the earlier internal Web UI transition builds (original name WeChatIndex) with a native four-section app and a bundled headless local engine.
+
+### Added
+
+- Native macOS app (`native/`, Swift Package): main window with Chat Search / Push / People / Status & Settings, Dock and menu-bar icon, command palette (`⌘K`), Settings window (`⌘,`), appearance (light / dark / system) and reduced-motion support.
+- Chat search: smart vs literal modes, session/time/type/sender/extension/size/attachment/group filters, highlighted results, dedup load-more, context panel, attachment gallery, image viewer, native Quick Look, native Markdown-safe document preview, copy/download/open-in-new-window.
+- People library: list search/category/sort/load-more, temperature gauge, Swift Charts relationship trend, seven-dimension profile, statistics, AI person impressions with explicit confirmation, profile editing, aliases/tags, relationship notes, add person, refresh statistics, "view chats" jump.
+- Push center: task cards with more-menu actions and confirmations; 3-step task wizard with validation and save-only-on-last; AI model profiles with multiple routes, shared primary key, fetch-models and route testing; Bark notifications with link parsing, masked cards, manual editor, test and delete confirmations; run history with filters, expanded summary, copy and resend confirmation.
+- Status & Settings: service/health summary, recheck, media progress, errors, redacted diagnostics copy, logs/data folder open, appearance, recent-search privacy toggle/clear, push summary shortcuts, real MCP config copy, logs/about and reopen welcome wizard.
+- Native 4-step welcome wizard: real host checks, organize progress and blocked states (background/next hidden while blocked), data/no-data completion copy, completion/skip writes `onboarding.json` (`native` / `native-skip`).
+- Bundled supervisor lifecycle (`SupervisorController.swift`): Treemoir.app can start the bundled headless Python supervisor, attach to an existing healthy external service without killing it, monitor readiness, stop its own process gracefully on quit, and never auto-restart crashed services (the user retries manually).
+- Packaging: `scripts/package_dmg_native.sh` builds `Treemoir-3.0.0.dmg` + SHA256 with app, Applications link, installer notes, user guide, release notes and changelog.
+- Documentation: native user guide, release notes, changelog, architecture/privacy/building/design docs, MIT `LICENSE`, third-party notices, public sanitized source export.
+
+### Changed
+
+- Product identity unified as **Treemoir**: bundle id `com.treemoir.app`, app/display name Treemoir, default data home `~/Library/Application Support/Treemoir/`, Keychain services `com.treemoir.keys` / `com.treemoir.push`.
+- Engine/backend/MCP version unified to **3.0.0** (`/api/meta`, `/api/bootstrap`, `/api/settings/status`, `/api/welcome`, MCP `serverInfo.version`). MCP `serverInfo.name` is `treemoir`; tool names stay `wechat_*` for compatibility.
+- Native API defaults to header auth (`Authorization: Bearer` / `X-WCA-Token`); legacy 2.1.1 cookie handshake is disabled unless explicitly enabled for debugging (`TREEMOIR_LEGACY_API_COMPAT=1`).
+- Legacy `~/Library/Application Support/WeChatIndex/` and legacy Keychain entries remain read-compatible at runtime without moving or deleting old data; new installs start fresh in the Treemoir home.
+- People active-day statistics are recomputed from message dates; native UI shows `—` when unavailable.
+- Build strips build-machine absolute paths from Python sysconfig/libpython install name and no longer ships Python bytecode; `people_seed.json` is empty; brand assets ship in `native/Resources/`.
+- Public export (`docs/opensource/build_public_export.py`) is idempotent on the cleaned V6 tree and produces a neutral single-commit export with 0 sensitive-scan findings.
+
+### Removed
+
+- Legacy 2.x Web UI (`engine/src/wca/web/**`: HTML/CSS/JS/cytoscape/cluster_labels) and static routing.
+- Relationship-network and circle/cluster modules/endpoints (`clusters.py`, `/api/people/network`, `/api/people/clusters`, network builder) and their tests; V6 ships only the people library.
+- Real profile seed data and personal affiliations/names from engine source; old Web/graph test suites.
+- PyMuPDF/other unused or license-incompatible bundled packages (PDF text uses pypdf).
+
+### Fixed
+
+- Task wizard window mode uses backend-valid values (`since_last` / `hours` / `days`) with matching validation.
+- Editing existing LLM/Bark profiles opens the existing values instead of a blank new form.
+- Reduced-motion mode disables transitions and looping pulse animations.
+- Welcome wizard blocked states no longer show background/next buttons; no-data completion uses the correct title/button.
+- MCP config labels/branding and user-facing old product-name strings cleaned.
+- Bundle path and metadata leaks removed (model quant metadata, Python sysconfig, libpython install name, runtime bytecode).
+
+### Known limitations
+
+- Package size ~408 MB (above the ≤300 MB target); ad-hoc signed, not Developer ID signed or notarized (right-click → Open needed on first launch); no auto-update.
+- Shared semantic search service active memory ~1.1 GB (idles down after ~10 minutes); new-message sync cycle ~30 s.
+- WeChat master key must be imported manually via the bundled CLI (hidden input, Keychain only); no key extraction/bypass code.
+- PDF text extraction uses pypdf (complex/scanned PDFs may be incomplete); no speech transcription; semantic coverage depends on embedded messages.
+- Unverified WeChat versions pause automatic refresh; AI summaries/person impressions and Bark notifications require user-configured external services.
+- Relationship graph, circles/clusters and scatter views are intentionally not included.
+
+### Open-source notes
+
+- License: MIT (`LICENSE`, copyright Treemoir Contributors).
+- Third-party notices: `THIRD_PARTY_NOTICES.md`; the read-only refresh helper under `engine/refresh/` contains no key extraction or bypass code; tests use synthetic fixtures only.
+
+## Legacy pre-open-source history (summary)
+
+- **2.1.1** (2026-12-29): Web UI transition build; removed relationship-network/circle entry points, kept people library.
+- **2.1.0**: Web UI/content polish, attachment document preview, cold-start improvements.
+- **2.0.0**: first-run welcome wizard, DMG packaging and backup-before-upgrade.
+- **1.x**: local index/search/MCP and shared search service evolution (superseded by Treemoir 3.0.0).

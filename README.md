@@ -1,0 +1,177 @@
+# Treemoir
+
+> **Every chat leaves a ring.**
+
+**Treemoir** is a native macOS app (SwiftUI + AppKit) with a local-first, read-only engine for your WeChat chat memory. It builds a private, searchable index of the chats, files, images and documents already stored on this Mac, so you can find a conversation by meaning, by exact words, by person, by group or by time.
+
+Treemoir is an independent open-source project. It is **not affiliated with, endorsed by, or sponsored by Tencent or WeChat**. It only reads your own local data (with your permission and your own database key); it never modifies WeChat's data and never sends messages on your behalf.
+
+- **Version:** 3.0.0 (build 1) · V6 native app
+- **Platform:** macOS 14.7+ on Apple Silicon
+- **License:** MIT · **Bundle ID:** `com.treemoir.app`
+- **Docs:** [User Guide](USER_GUIDE.md) · [Release Notes](RELEASE_NOTES.md) · [Changelog](CHANGELOG.md) · [Architecture](docs/ARCHITECTURE.md) · [Building](docs/BUILDING.md) · [Privacy](docs/PRIVACY.md)
+
+---
+
+## 中文简介
+
+**Treemoir**（原名 WeChatIndex）是一个原生 macOS 应用（SwiftUI + AppKit）加本地只读引擎的微信聊天记忆库。它把保存在这台 Mac 上的聊天、文件和图片整理成本机索引，让你在忘记原话时按意思找、记得原话时按原文找，也能按人、按群、按时间翻回来。
+
+- **原生 Mac 应用**：V6 版本（3.0.0）使用 SwiftUI + AppKit 原生界面，不使用浏览器或 WKWebView；旧版 2.x 的网页界面、关系网、圈子/聚类视图已从代码与安装包中移除。
+- **本地只读**：只处理你本人本机的数据；只读访问微信数据，不修改微信文件、不替你发消息；主密钥由你自己通过随包的受保护 CLI 导入 macOS 钥匙串（`com.treemoir.keys`），仓库里没有密钥提取或绕过实现。
+- **有限对外请求**：索引与搜索都在本机完成。只有你主动启用消息推送或人物印象时，相关摘录才会发送给你自己配置的 AI 服务；手机通知会发往你自己填写的 Bark 服务器。没有遥测，也没有自动更新。
+- **许可**：MIT License；第三方声明见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
+
+---
+
+## Features (Treemoir 3.0.0)
+
+- **Native macOS UI** — SwiftUI + AppKit app (`native/`): warm-paper / warm-night design system, main window with Chat Search / Push / People / Status & Settings, dock + menu-bar icon, command palette (`⌘K`), settings window (`⌘,`), native four-step welcome wizard, reduced-motion support, no WKWebView.
+- **Chat search** — hybrid full-text + semantic search (SQLite FTS5 + local `bge-small-zh-v1.5` vectors via FAISS), smart/literal modes, filters by chat / sender / time / message type / extension / size / attachments / groups, context drawer, results highlighting and deduped load-more.
+- **Attachments & gallery** — read-only media decoding for local WeChat caches, thumbnails, image viewer, native Quick Look, Markdown-safe document previews, copy/download/open in new window; macOS Vision OCR helper with optional Tesseract fallback; PDF text via pypdf.
+- **People library (only)** — searchable, category/sortable local people profiles, temperature gauge, Swift Charts relationship trend, seven-dimension profile, statistics, AI person impressions (explicit confirmation before any AI call), editing, aliases/tags, relationship notes, add person, refresh statistics, jump to chat search. **No relationship graph, circles/clusters or scatter views.**
+- **Push** — scheduled digest or keyword-watch tasks; 3-step validated wizard; OpenAI-compatible LLM summaries with primary + fallback routes (keys in macOS Keychain); Bark notifications (official or self-hosted, masked cards, import/test/edit); run history with filters, expanded summaries and resend confirmation.
+- **Status & Settings** — health summary + recheck, media progress, recent error summary, redacted diagnostics copy, open logs/data folder, appearance, recent-search privacy toggle/clear, push summary shortcuts, real MCP config copy, logs/about and reopen welcome wizard.
+- **MCP** — read-only stdio Model Context Protocol server; `serverInfo.name` is `treemoir`, `serverInfo.version` is `3.0.0`; tool names remain `wechat_search`, `wechat_chats`, `wechat_message`, `wechat_attachments`, `wechat_index_status` for compatibility.
+- **Bundled supervisor** — Treemoir.app starts the bundled headless Python supervisor on demand, attaches to an existing healthy service without killing it, stops its own process gracefully on quit, and never auto-restarts in a loop after an unexpected exit (the user retries manually).
+- **Read-only refresh helper** — Node.js helper under `engine/refresh/` snapshots and decrypts local WeChat 4.x SQLCipher databases using the user's own key stored in macOS Keychain, into the app's own private mirror. It is read-only with respect to WeChat and contains no key extraction or bypass code.
+
+---
+
+## Architecture
+
+```
+┌───────────────────────────────────────────────────────────────────┐
+│ Treemoir.app (native SwiftUI + AppKit, Swift Package in native/)  │
+│  • search · gallery/viewer · people library · push · settings     │
+│  • native welcome wizard · menu bar · supervisor lifecycle        │
+└───────────────┬───────────────────────────────────────────────────┘
+                │ 127.0.0.1 + Authorization: Bearer / X-WCA-Token
+┌───────────────▼───────────────────────────────────────────────────┐
+│ Python engine (engine/src/wca, engine/appsupport, local API)     │
+│  supervisor · local API server · sync/watch · search · embed      │
+│  people · push · media/OCR · read-only MCP stdio server           │
+│  data: ~/Library/Application Support/Treemoir/                    │
+│        (legacy ~/Library/Application Support/WeChatIndex/ is      │
+│         read-compatible until the user migrates)                  │
+└───────┬──────────────────────┬────────────────────────┬───────────┘
+        │                      │                        │
+┌───────▼────────┐   ┌─────────▼─────────┐   ┌──────────▼──────────┐
+│ Rust fastsearch│   │ Node refresh      │   │ OCR / Vision helper │
+│ wxidx-search   │   │ SQLCipher reader  │   │ + optional Tesseract│
+│ (optional fast │   │ (user's own key,  │   │ (local only)        │
+│  keyword path) │   │  macOS Keychain)  │   └─────────────────────┘
+└────────────────┘   └───────────────────┘
+```
+
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for components and data flow.
+
+### Repository layout
+
+```
+native/             SwiftUI/AppKit Mac app (Package.swift, Sources/Treemoir, Resources, Info.plist)
+engine/             Python engine (src/wca), supervisor/API/MCP (appsupport),
+                    Rust fastsearch, Node read-only refresh helper, Vision OCR helper, schema
+scripts/            build_native.sh, package_dmg_native.sh, prepare_runtime.sh,
+                    install_app.sh, key import, migration and helper scripts
+tests/              Python + Node tests (synthetic fixtures only; no real WeChat data needed)
+docs/               Architecture, building, privacy, design, user docs
+                    (private development tree also keeps versioned reports/screenshots)
+.github/            Issue/PR templates and CI workflow
+```
+
+---
+
+## Privacy and security
+
+- **Local first:** indexing and search run on this Mac. The Python engine listens only on `127.0.0.1` and requires a random token from `runtime.json` (mode `0600`) via `Authorization: Bearer` or `X-WCA-Token` headers for `/api/*`. The native app is the only client; no static Web UI is served.
+- **Limited egress:** only two optional paths send data off-device, both configured by you: (1) AI summaries / person impressions go to the OpenAI-compatible AI service you configure; (2) phone notifications go to the Bark server you configure. No telemetry, analytics or crash reporting.
+- **Read-only on WeChat:** Treemoir never edits WeChat's data and never sends messages for you. The refresh helper only decrypts snapshots into the app's own private mirror.
+- **Keys in Keychain:** WeChat master key → `com.treemoir.keys`; LLM API keys and Bark device keys → `com.treemoir.push`. Legacy service names are never hard-coded; upgrades can expose them at runtime via environment/`paths.json` and are copied into the new services while keeping the old items.
+- **Data directory:** new installs use `~/Library/Application Support/Treemoir/`; an existing legacy `~/Library/Application Support/WeChatIndex/` directory is read-compatible and never moved or deleted automatically.
+- **No bundled personal data:** no real profiles, screenshots, chat databases, logs or build artifacts are part of this repository. `people_seed.json` is empty.
+
+Full details: [docs/PRIVACY.md](docs/PRIVACY.md) and [SECURITY.md](SECURITY.md).
+
+---
+
+## Install
+
+Download `Treemoir-3.0.0.dmg` and `Treemoir-3.0.0.dmg.sha256`, verify the checksum, open the DMG and drag `Treemoir.app` to Applications. The build is **ad-hoc signed and not notarized**: on first launch use right-click → Open (or System Settings → Privacy & Security → Open Anyway). The in-app four-step welcome wizard checks WeChat, Full Disk Access, the master key (import with the bundled hidden-input CLI), runtime components and index status. Full instructions: [USER_GUIDE.md](USER_GUIDE.md).
+
+Upgrading from 2.x: do not overwrite the old app until you have a backup; existing legacy data and Keychain entries are kept and read-compatible. This repository/release process does not publish to GitHub or install into `/Applications` automatically.
+
+---
+
+## Build from source
+
+Vendor runtimes, model weights and OCR language data are **not committed** to keep the repository small and license-clean. Prepare them locally, then build the native app:
+
+```bash
+# 1. Prepare runtime/site-packages, Node.js 24, OCR data and the embedding model
+./scripts/prepare_runtime.sh
+
+# 2. Build SwiftUI/AppKit app with Swift Package Manager
+swift build --package-path native -c release
+
+# 3. Assemble dist/Treemoir.app (bundles runtime/engine/helpers) and package DMG
+./scripts/build_native.sh
+./scripts/package_dmg_native.sh    # dist/Treemoir-3.0.0.dmg + .sha256
+
+# 4. Tests (synthetic fixtures only; no real WeChat data required)
+PYTHONPATH=engine/src:engine/appsupport:runtime/site-packages \
+  runtime/python/bin/python3 -m unittest discover -s tests -p 'test_*.py'
+```
+
+Requirements: macOS 14.7+, Apple Silicon, Xcode Command Line Tools / Swift 5.9, Rust toolchain (for `wxidx-search`), Node.js 24 (refresh helper/tests), Python 3.13. Full steps and runtime layout: [docs/BUILDING.md](docs/BUILDING.md).
+
+Optional local install (for maintainers/acceptance only; not run by CI or release packaging):
+
+```bash
+./scripts/install_app.sh   # copies dist/Treemoir.app to /Applications/Treemoir.app with version backup
+```
+
+---
+
+## MCP configuration
+
+The native app copies an MCP configuration for you. A typical stdio configuration:
+
+```json
+{
+  "mcpServers": {
+    "treemoir": {
+      "command": "/Applications/Treemoir.app/Contents/Resources/bin/wechat-index-mcp"
+    }
+  }
+}
+```
+
+The launcher filename `wechat-index-mcp` is kept for compatibility; it starts the read-only MCP stdio server (`serverInfo.name = "treemoir"`, `serverInfo.version = "3.0.0"`) and opens no network sockets; the only socket it uses is a local Unix socket for the shared search service. Tool names remain `wechat_*`.
+
+---
+
+## Known limitations
+
+- **Ad-hoc signing / no notarization:** Gatekeeper requires right-click → Open on first launch; macOS may re-ask Full Disk Access after upgrades. No App Store listing.
+- **No auto-update.**
+- **Package size ~408 MB** (above the ≤300 MB target: bundled Python/Node runtimes and local model). Shared semantic search service uses ~1.1 GB memory when active (idles down after ~10 minutes). New-message sync cycle is about 30 seconds.
+- **Permissions & key:** reading WeChat's container requires Full Disk Access; the master key must be imported by you into Keychain using the bundled protected CLI (input hidden, key never printed). No automatic key extraction is included.
+- **Semantic coverage:** vectors cover only embedded messages; the UI reports coverage. Full historical embedding/OCR can take a long time. PDF text extraction uses pypdf (complex/scanned PDFs may be incomplete); speech transcription is not provided yet.
+- **Push/AI are opt-in:** LLM summaries depend on an external OpenAI-compatible endpoint; Bark notifications depend on your Bark server/device key. No relationship graph, circles/clusters or scatter views are included.
+
+---
+
+## Contributing & Security
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) and [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md). Never include real chat data, personal profiles, screenshots of real conversations, account IDs, keys or database files in issues, pull requests, tests or fixtures.
+
+Report vulnerabilities privately via GitHub Security Advisories — see [SECURITY.md](SECURITY.md).
+
+## License
+
+Treemoir is released under the [MIT License](LICENSE) (Copyright © 2026 Treemoir Contributors). Third-party components and licenses are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+---
+
+*Treemoir 3.0.0 · Every chat leaves a ring. · 你的本地微信记忆库*
