@@ -1,0 +1,19 @@
+#!/bin/sh
+# WCA_REFRESH_CMD entry point. Uses the bundled Node runtime and refresh.mjs.
+set -e
+SELF="$0"
+# Resolve symlinks so the script can be linked from anywhere.
+while [ -L "$SELF" ]; do
+  LINK=$(readlink "$SELF")
+  case "$LINK" in
+    /*) SELF="$LINK" ;;
+    *) SELF="$(dirname "$SELF")/$LINK" ;;
+  esac
+done
+DIR=$(CDPATH= cd -- "$(dirname -- "$SELF")" && pwd)
+RES_ROOT=$(CDPATH= cd -- "$DIR/../.." && pwd)
+NODE="$RES_ROOT/runtime/node/bin/node"
+if [ ! -x "$NODE" ]; then
+  NODE="$RES_ROOT/node/bin/node"
+fi
+exec "$NODE" "$DIR/refresh.mjs" "$@"

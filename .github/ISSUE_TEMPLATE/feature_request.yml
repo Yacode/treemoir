@@ -1,0 +1,32 @@
+name: Feature request
+description: Suggest an improvement for Treemoir.
+title: "[Feature] "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please do not include real chat content, personal data or secrets. Treemoir 3.3.3 is the native SwiftUI/AppKit app with a local Python engine.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or use case
+      description: What problem would this solve?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: How would you like it to work? Describe the impact on privacy and local-only behavior.
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Privacy check
+      options:
+        - label: I have removed all personal data, real chat content, keys and tokens from this request.
+          required: true
