@@ -1,0 +1,64 @@
+# Build outputs / vendored runtimes (fetched locally, never committed)
+dist/
+runtime/
+app/build/
+engine/bin/
+engine/fastsearch/target/
+native/.build/
+native/.swiftpm/
+
+# Vendor binaries and model weights (see engine/models/README.md, engine/tessdata/README.md)
+engine/models/*
+!engine/models/README.md
+engine/tessdata/*
+!engine/tessdata/README.md
+
+# Python caches / test caches / virtualenvs
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+
+# Logs / local scratch / OS / IDE metadata
+*.log
+*.tmp
+*.swp
+.DS_Store
+.idea/
+.vscode/
+
+# Local data, databases, backups (never commit user data)
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+*.db
+*.db-wal
+*.db-shm
+*.bak
+/backups/
+/data/
+/people/
+/push/
+/plain/
+
+# Secrets and credentials
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.pfx
+*.crt
+*.cer
+cookies.txt
+
+# Build artifacts / archives / installers
+*.dmg
+*.zip
+*.tar.gz
+*.sha256
+
+# Screenshots and personal media (public docs must stay free of real chat data)
+docs/**/screens/
+docs/**/screens-*/
